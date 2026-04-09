@@ -1,0 +1,190 @@
+You are a senior full-stack engineer. Build a production-ready full stack web application called **EventSphere** – a Hyper-Local Event Ticketing Platform for discovering and booking nearby college fests, pop-ups, workshops, and community events.
+
+The application should allow users to find events near them, book tickets, and allow organizers to create and manage events.
+
+Use the following modern tech stack:
+
+Frontend:
+
+* React (Vite)
+* Tailwind CSS
+* React Router
+* Axios
+* Map integration using Google Maps or Mapbox
+* Responsive UI
+
+Backend:
+
+* Node.js
+* Express.js
+* REST API architecture
+
+Database:
+
+* MongoDB with Mongoose
+
+Authentication:
+
+* JWT based authentication
+* User roles: Attendee and Organizer
+
+Payment Integration:
+
+* Razorpay or Stripe sandbox integration
+
+Additional Services:
+
+* Email confirmations using Nodemailer
+* QR Code generation for tickets
+* Cloudinary for event images
+
+Core Features:
+
+1. User Authentication
+
+* Register / Login
+* JWT authentication
+* Role based access (attendee / organizer)
+
+2. Event Discovery
+
+* Homepage displaying trending and nearby events
+* Filter by:
+
+  * category
+  * date
+  * location
+  * price
+* Map view showing event locations
+
+3. Event Details Page
+
+* Event description
+* images
+* organizer details
+* ticket pricing
+* seats available
+
+4. Ticket Booking System
+
+* Select ticket quantity
+* payment gateway
+* generate booking confirmation
+* generate QR code ticket
+
+5. Organizer Dashboard
+
+* create event
+* edit event
+* delete event
+* view ticket sales
+* manage attendees
+
+6. User Dashboard
+
+* view booked tickets
+* download ticket QR
+* cancel booking
+
+7. Admin Panel
+
+* approve or reject events
+* monitor users
+* platform analytics
+
+Database Schema:
+
+Users
+
+* name
+* email
+* password
+* role
+* createdEvents
+
+Events
+
+* title
+* description
+* category
+* date
+* location
+* latitude
+* longitude
+* ticketPrice
+* totalSeats
+* seatsAvailable
+* organizerId
+* imageUrl
+
+Bookings
+
+* userId
+* eventId
+* ticketCount
+* paymentStatus
+* qrCode
+* bookingDate
+
+Backend API Endpoints:
+
+Auth
+POST /api/auth/register
+POST /api/auth/login
+
+Events
+GET /api/events
+GET /api/events/:id
+POST /api/events
+PUT /api/events/:id
+DELETE /api/events/:id
+
+Bookings
+POST /api/bookings
+GET /api/bookings/user
+GET /api/bookings/event/:eventId
+
+Admin
+GET /api/admin/events
+PUT /api/admin/events/:id/approve
+
+Project Structure:
+
+/client
+/components
+/pages
+/services
+/server
+/controllers
+/models
+/routes
+/middleware
+/config
+
+Other Requirements:
+
+* Clean modular code
+* Error handling middleware
+* Environment variables for secrets
+* Secure password hashing using bcrypt
+* QR code generation library
+* API documentation
+* Setup instructions in README
+
+Bonus Features (if possible):
+
+* Nearby event detection using geolocation
+* Real time ticket availability updates
+* Event search with autocomplete
+* Dark mode UI
+* Notification system for upcoming events
+
+Finally provide:
+
+1. Complete code for frontend and backend
+2. Installation steps
+3. How to run locally
+4. Environment variable examples
+5. Sample API responses
+
+Generate the project step by step.

@@ -1,22 +1,31 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: EventSphere - Hyper-Local Event Ticketing Platform API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: auth
+    description: Authentication operations
+  - name: events
+    description: Event management
+  - name: bookings
+    description: Ticket booking operations
+  - name: admin
+    description: Admin operations
+  - name: users
+    description: User operations
+
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,7 +33,488 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /auth/register:
+    post:
+      operationId: register
+      tags: [auth]
+      summary: Register a new user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterBody"
+      responses:
+        "201":
+          description: User registered
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /auth/login:
+    post:
+      operationId: login
+      tags: [auth]
+      summary: Login user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginBody"
+      responses:
+        "200":
+          description: Login successful
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "401":
+          description: Invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /auth/me:
+    get:
+      operationId: getMe
+      tags: [auth]
+      summary: Get current user
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Current user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+
+  /events:
+    get:
+      operationId: listEvents
+      tags: [events]
+      summary: List/search events
+      parameters:
+        - name: category
+          in: query
+          schema:
+            type: string
+        - name: date
+          in: query
+          schema:
+            type: string
+        - name: location
+          in: query
+          schema:
+            type: string
+        - name: minPrice
+          in: query
+          schema:
+            type: number
+        - name: maxPrice
+          in: query
+          schema:
+            type: number
+        - name: search
+          in: query
+          schema:
+            type: string
+        - name: lat
+          in: query
+          schema:
+            type: number
+        - name: lng
+          in: query
+          schema:
+            type: number
+        - name: radius
+          in: query
+          schema:
+            type: number
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [approved, pending, rejected]
+      responses:
+        "200":
+          description: List of events
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Event"
+
+    post:
+      operationId: createEvent
+      tags: [events]
+      summary: Create a new event (organizer only)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateEventBody"
+      responses:
+        "201":
+          description: Event created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Event"
+
+  /events/trending:
+    get:
+      operationId: getTrendingEvents
+      tags: [events]
+      summary: Get trending events
+      responses:
+        "200":
+          description: Trending events
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Event"
+
+  /events/categories:
+    get:
+      operationId: getEventCategories
+      tags: [events]
+      summary: Get available event categories with counts
+      responses:
+        "200":
+          description: Categories with counts
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CategoryCount"
+
+  /events/{id}:
+    get:
+      operationId: getEvent
+      tags: [events]
+      summary: Get event by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Event details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EventDetail"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+    put:
+      operationId: updateEvent
+      tags: [events]
+      summary: Update event (organizer only)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateEventBody"
+      responses:
+        "200":
+          description: Event updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Event"
+
+    delete:
+      operationId: deleteEvent
+      tags: [events]
+      summary: Delete event (organizer only)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Event deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+
+  /events/organizer/my-events:
+    get:
+      operationId: getOrganizerEvents
+      tags: [events]
+      summary: Get events created by the current organizer
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Organizer events
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Event"
+
+  /events/organizer/stats:
+    get:
+      operationId: getOrganizerStats
+      tags: [events]
+      summary: Get organizer dashboard stats
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Organizer stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrganizerStats"
+
+  /bookings:
+    post:
+      operationId: createBooking
+      tags: [bookings]
+      summary: Book tickets for an event
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateBookingBody"
+      responses:
+        "201":
+          description: Booking created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Booking"
+
+  /bookings/user:
+    get:
+      operationId: getUserBookings
+      tags: [bookings]
+      summary: Get current user's bookings
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: User bookings
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/BookingWithEvent"
+
+  /bookings/{id}:
+    get:
+      operationId: getBooking
+      tags: [bookings]
+      summary: Get booking by ID
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Booking details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BookingWithEvent"
+
+    delete:
+      operationId: cancelBooking
+      tags: [bookings]
+      summary: Cancel a booking
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Booking cancelled
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+
+  /bookings/event/{eventId}:
+    get:
+      operationId: getEventBookings
+      tags: [bookings]
+      summary: Get bookings for an event (organizer)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: eventId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Event bookings
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/BookingWithUser"
+
+  /admin/events:
+    get:
+      operationId: adminListEvents
+      tags: [admin]
+      summary: Admin - list all events
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: All events
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Event"
+
+  /admin/events/{id}/approve:
+    put:
+      operationId: approveEvent
+      tags: [admin]
+      summary: Admin - approve or reject event
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApproveEventBody"
+      responses:
+        "200":
+          description: Event status updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Event"
+
+  /admin/users:
+    get:
+      operationId: adminListUsers
+      tags: [admin]
+      summary: Admin - list all users
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: All users
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/User"
+
+  /admin/analytics:
+    get:
+      operationId: getAnalytics
+      tags: [admin]
+      summary: Admin - platform analytics
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Platform analytics
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Analytics"
+
+  /users/profile:
+    put:
+      operationId: updateProfile
+      tags: [users]
+      summary: Update user profile
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateProfileBody"
+      responses:
+        "200":
+          description: Profile updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+
 components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
   schemas:
     HealthStatus:
       type: object
@@ -34,3 +524,380 @@ components:
       required:
         - status
 
+    ErrorResponse:
+      type: object
+      properties:
+        message:
+          type: string
+        error:
+          type: string
+      required:
+        - message
+
+    SuccessResponse:
+      type: object
+      properties:
+        message:
+          type: string
+        success:
+          type: boolean
+      required:
+        - message
+        - success
+
+    RegisterBody:
+      type: object
+      properties:
+        name:
+          type: string
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          minLength: 6
+        role:
+          type: string
+          enum: [attendee, organizer]
+      required:
+        - name
+        - email
+        - password
+
+    LoginBody:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+      required:
+        - email
+        - password
+
+    AuthResponse:
+      type: object
+      properties:
+        token:
+          type: string
+        user:
+          $ref: "#/components/schemas/User"
+      required:
+        - token
+        - user
+
+    User:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        email:
+          type: string
+        role:
+          type: string
+          enum: [attendee, organizer, admin]
+        createdAt:
+          type: string
+          format: date-time
+        avatarUrl:
+          type: string
+          nullable: true
+      required:
+        - id
+        - name
+        - email
+        - role
+        - createdAt
+
+    Event:
+      type: object
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        description:
+          type: string
+        category:
+          type: string
+        date:
+          type: string
+          format: date-time
+        location:
+          type: string
+        latitude:
+          type: number
+          nullable: true
+        longitude:
+          type: number
+          nullable: true
+        ticketPrice:
+          type: number
+        totalSeats:
+          type: integer
+        seatsAvailable:
+          type: integer
+        organizerId:
+          type: string
+        organizerName:
+          type: string
+        imageUrl:
+          type: string
+          nullable: true
+        status:
+          type: string
+          enum: [pending, approved, rejected]
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - title
+        - description
+        - category
+        - date
+        - location
+        - ticketPrice
+        - totalSeats
+        - seatsAvailable
+        - organizerId
+        - organizerName
+        - status
+        - createdAt
+
+    EventDetail:
+      allOf:
+        - $ref: "#/components/schemas/Event"
+        - type: object
+          properties:
+            bookingsCount:
+              type: integer
+            organizer:
+              $ref: "#/components/schemas/User"
+          required:
+            - bookingsCount
+
+    CreateEventBody:
+      type: object
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+        category:
+          type: string
+        date:
+          type: string
+          format: date-time
+        location:
+          type: string
+        latitude:
+          type: number
+          nullable: true
+        longitude:
+          type: number
+          nullable: true
+        ticketPrice:
+          type: number
+        totalSeats:
+          type: integer
+        imageUrl:
+          type: string
+          nullable: true
+      required:
+        - title
+        - description
+        - category
+        - date
+        - location
+        - ticketPrice
+        - totalSeats
+
+    CategoryCount:
+      type: object
+      properties:
+        category:
+          type: string
+        count:
+          type: integer
+      required:
+        - category
+        - count
+
+    OrganizerStats:
+      type: object
+      properties:
+        totalEvents:
+          type: integer
+        totalTicketsSold:
+          type: integer
+        totalRevenue:
+          type: number
+        upcomingEvents:
+          type: integer
+        recentBookings:
+          type: array
+          items:
+            $ref: "#/components/schemas/BookingWithEvent"
+      required:
+        - totalEvents
+        - totalTicketsSold
+        - totalRevenue
+        - upcomingEvents
+        - recentBookings
+
+    Booking:
+      type: object
+      properties:
+        id:
+          type: string
+        userId:
+          type: string
+        eventId:
+          type: string
+        ticketCount:
+          type: integer
+        totalAmount:
+          type: number
+        paymentStatus:
+          type: string
+          enum: [pending, paid, failed, refunded]
+        qrCode:
+          type: string
+          nullable: true
+        bookingDate:
+          type: string
+          format: date-time
+        status:
+          type: string
+          enum: [active, cancelled]
+      required:
+        - id
+        - userId
+        - eventId
+        - ticketCount
+        - totalAmount
+        - paymentStatus
+        - bookingDate
+        - status
+
+    CreateBookingBody:
+      type: object
+      properties:
+        eventId:
+          type: string
+        ticketCount:
+          type: integer
+          minimum: 1
+        paymentMethod:
+          type: string
+          enum: [card, upi, netbanking]
+      required:
+        - eventId
+        - ticketCount
+
+    BookingWithEvent:
+      allOf:
+        - $ref: "#/components/schemas/Booking"
+        - type: object
+          properties:
+            event:
+              $ref: "#/components/schemas/Event"
+          required:
+            - event
+
+    BookingWithUser:
+      allOf:
+        - $ref: "#/components/schemas/Booking"
+        - type: object
+          properties:
+            user:
+              $ref: "#/components/schemas/User"
+          required:
+            - user
+
+    ApproveEventBody:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [approved, rejected]
+        reason:
+          type: string
+          nullable: true
+      required:
+        - status
+
+    UpdateProfileBody:
+      type: object
+      properties:
+        name:
+          type: string
+        avatarUrl:
+          type: string
+          nullable: true
+
+    Analytics:
+      type: object
+      properties:
+        totalUsers:
+          type: integer
+        totalEvents:
+          type: integer
+        totalBookings:
+          type: integer
+        totalRevenue:
+          type: number
+        eventsByCategory:
+          type: array
+          items:
+            $ref: "#/components/schemas/CategoryCount"
+        recentActivity:
+          type: array
+          items:
+            $ref: "#/components/schemas/ActivityItem"
+        monthlyBookings:
+          type: array
+          items:
+            $ref: "#/components/schemas/MonthlyCount"
+      required:
+        - totalUsers
+        - totalEvents
+        - totalBookings
+        - totalRevenue
+        - eventsByCategory
+        - recentActivity
+        - monthlyBookings
+
+    ActivityItem:
+      type: object
+      properties:
+        type:
+          type: string
+          enum: [booking, event_created, user_registered]
+        description:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - type
+        - description
+        - createdAt
+
+    MonthlyCount:
+      type: object
+      properties:
+        month:
+          type: string
+        count:
+          type: integer
+        revenue:
+          type: number
+      required:
+        - month
+        - count
+        - revenue
