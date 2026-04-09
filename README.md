@@ -12,16 +12,6 @@ Users can explore events happening around them, book tickets instantly, and orga
 👉 **[Click here to open the app](https://asset-manager--ompandey4906.replit.app/)**
 
 
----
-
-# 📸 Screenshots
-
-| Home Page      | Event Page     | Dashboard      |
-| -------------- | -------------- | -------------- |
-| Add Screenshot | Add Screenshot | Add Screenshot |
-
----
-
 # 🚀 Features
 
 ### 👤 User Features
